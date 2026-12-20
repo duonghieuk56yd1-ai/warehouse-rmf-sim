@@ -1,0 +1,196 @@
+<!--
+  AGV lat khay - Nhom 02 (theo bao cao Thiet ke robot)
+  Truc toa do robot: x huong tien, y sang trai, z len. Don vi: m, kg, rad (goc trong file: do).
+  Goc toa do robot = tam truc banh, tren mat san.
+-->
+<mujoco model="agv_lat_khay">
+  <compiler angle="degree" autolimits="true"/>
+
+  <default>
+    <default class="agv">
+      <!-- hinh hien thi: khong va cham, khong khoi luong -->
+      <default class="visual">
+        <geom contype="0" conaffinity="0" group="2" density="0"/>
+      </default>
+      <!-- hinh va cham (cung la hinh hien thi chinh, group 0 = viewer hien mac dinh) -->
+      <default class="collision">
+        <geom group="0" friction="1 0.005 0.0001"/>
+      </default>
+      <default class="sensor_site">
+        <site group="4" size="0.008" rgba="0.1 0.4 1 1"/>
+      </default>
+    </default>
+  </default>
+
+  <asset>
+    <material name="body_black" rgba="0.12 0.12 0.13 1"/>
+    <material name="red"        rgba="0.75 0.08 0.08 1"/>
+    <material name="tray_white" rgba="0.92 0.92 0.92 1"/>
+    <material name="rubber"     rgba="0.05 0.05 0.05 1"/>
+    <material name="steel"      rgba="0.7 0.7 0.72 1"/>
+    <material name="blue"       rgba="0.1 0.4 1 1"/>
+    <material name="green"      rgba="0.1 0.8 0.2 1"/>
+    <material name="orange"     rgba="1 0.55 0.1 1"/>
+  </asset>
+
+  <worldbody>
+    <!-- ===================== B2. THAN (chassis) ===================== -->
+    <body name="agv" pos="0 0 0" childclass="agv">
+      <freejoint name="agv_root"/>
+
+      <!-- Than 0.50 x 0.44 x 0.21 m, gam 3.5 cm -> tam z = 0.035 + 0.105 -->
+      <geom name="chassis" class="collision" type="box" size="0.25 0.22 0.105"
+            pos="0 0 0.14" mass="22" material="body_black"/>
+
+      <!-- ===================== B3. BANH XE ===================== -->
+      <!-- 2 banh chu dong O150 (r = 0.075), cach nhau 0.36 m, o giua than -->
+      <body name="wheel_left" pos="0 0.18 0.075">
+        <joint name="wheel_left" type="hinge" axis="0 1 0" damping="0.05"/>
+        <geom class="collision" type="cylinder" size="0.075 0.02" zaxis="0 1 0"
+              mass="1.2" material="rubber"/>
+        <geom class="visual" type="cylinder" size="0.035 0.021" zaxis="0 1 0" material="red"/>
+      </body>
+      <body name="wheel_right" pos="0 -0.18 0.075">
+        <joint name="wheel_right" type="hinge" axis="0 1 0" damping="0.05"/>
+        <geom class="collision" type="cylinder" size="0.075 0.02" zaxis="0 1 0"
+              mass="1.2" material="rubber"/>
+        <geom class="visual" type="cylinder" size="0.035 0.021" zaxis="0 1 0" material="red"/>
+      </body>
+
+      <!-- 2 bi do O40 truoc / sau: khong ma sat (condim 1). priority=1 de MuJoCo dung condim cua bi do,
+           neu khong no lay condim lon hon cua san (3) va bi do bi ham nhu phanh -->
+      <geom name="caster_front" class="collision" type="sphere" size="0.02"
+            pos="0.18 0 0.02" condim="1" priority="1" mass="0.1" material="steel"/>
+      <geom name="caster_rear"  class="collision" type="sphere" size="0.02"
+            pos="-0.18 0 0.02" condim="1" priority="1" mass="0.1" material="steel"/>
+
+      <!-- ===================== B6. CAN VA, DEN, TIEP DIEM SAC ===================== -->
+      <geom name="bumper_front" class="collision" type="box" size="0.012 0.21 0.03"
+            pos="0.262 0 0.10" mass="0.5" material="red"/>
+      <geom name="bumper_rear"  class="collision" type="box" size="0.012 0.21 0.03"
+            pos="-0.262 0 0.10" mass="0.5" material="red"/>
+      <site name="bumper_front" class="sensor_site" type="box" size="0.016 0.212 0.034" pos="0.262 0 0.10" rgba="1 0 0 0.2"/>
+      <site name="bumper_rear"  class="sensor_site" type="box" size="0.016 0.212 0.034" pos="-0.262 0 0.10" rgba="1 0 0 0.2"/>
+      <!-- 2 tiep diem sac duoi can va truoc -->
+      <geom class="visual" type="box" size="0.006 0.03 0.012" pos="0.272 0.08 0.05" material="orange"/>
+      <geom class="visual" type="box" size="0.006 0.03 0.012" pos="0.272 -0.08 0.05" material="orange"/>
+      <!-- dai den trang thai 2 ben than -->
+      <geom class="visual" type="box" size="0.20 0.003 0.008" pos="0 0.222 0.21" material="green"/>
+      <geom class="visual" type="box" size="0.20 0.003 0.008" pos="0 -0.222 0.21" material="green"/>
+      <!-- nut dung khan mat sau -->
+      <geom class="visual" type="cylinder" size="0.018 0.01" pos="-0.252 0.15 0.20" zaxis="-1 0 0" material="red"/>
+      <!-- 2 goi ban le khay o mep phai -->
+      <geom class="visual" type="box" size="0.02 0.02 0.0125" pos="0.22 -0.24 0.2575" material="steel"/>
+      <geom class="visual" type="box" size="0.02 0.02 0.0125" pos="-0.22 -0.24 0.2575" material="steel"/>
+
+      <!-- ===================== B4. KHAY LAT ===================== -->
+      <!-- Ban le doc than, cach mep phai khay 2 cm (y = -0.24), cao 0.27 m -->
+      <body name="tray" pos="0 -0.24 0.27">
+        <!-- quay quanh +x: goc duong = mep trai nang len = khay do sang PHAI. Chan co khi 40 do -->
+        <joint name="tray_hinge" type="hinge" axis="1 0 0" range="0 40" damping="0.5"/>
+        <!-- truc ban le O24 -->
+        <geom class="visual" type="cylinder" size="0.012 0.25" zaxis="1 0 0" material="steel"/>
+        <!-- mat khay 0.52 x 0.52, day 12 mm, mat tren cao 0.31 m (z khay = 0.04) -->
+        <geom name="tray_plate" class="collision" type="box" size="0.26 0.26 0.006"
+              pos="0 0.24 0.034" mass="1.7" friction="0.5 0.005 0.0001" material="tray_white"/>
+        <!-- go chan 3 cm o truoc, sau, trai; mep phai de trong -->
+        <geom name="rail_front" class="collision" type="box" size="0.01 0.26 0.015"
+              pos="0.25 0.24 0.055" mass="0.25" material="red"/>
+        <geom name="rail_rear"  class="collision" type="box" size="0.01 0.26 0.015"
+              pos="-0.25 0.24 0.055" mass="0.25" material="red"/>
+        <geom name="rail_left"  class="collision" type="box" size="0.24 0.01 0.015"
+              pos="0 0.49 0.055" mass="0.3" material="red"/>
+        <!-- tai noi dau can xi lanh: cach ban le 0.16 m -->
+        <geom class="visual" type="box" size="0.015 0.01 0.015" pos="0 0.16 0.015" material="steel"/>
+        <site name="tray_rod_anchor" pos="0 0.16 0" size="0.006" group="4"/>
+
+        <!-- 2 ToF VL53L0X "co kien": mat trong go trai, x = +-0.13, cao 15 mm tren mat khay, chieu sang phai -->
+        <site name="tof_pkg_1" class="sensor_site" pos="0.13 0.478 0.055" zaxis="0 -1 0"/>
+        <site name="tof_pkg_2" class="sensor_site" pos="-0.13 0.478 0.055" zaxis="0 -1 0"/>
+      </body>
+
+      <!-- ===================== B5. XI LANH KHI NEN O25 (co cau kin) ===================== -->
+      <!-- Chot day P = (y 0.03, z 0.09) tren khung; dau can A = ban le + 0.16 m -> (y -0.08, z 0.27)
+           |A - P| = 0.211 m; hanh trinh can de khay lat 40 do = 0.108 m -->
+      <body name="cyl_barrel" pos="0 0.03 0.09" zaxis="0 -0.11 0.18">
+        <joint name="cyl_pivot" type="hinge" axis="1 0 0"/>
+        <geom class="visual" type="cylinder" size="0.018 0.065" pos="0 0 0.065" mass="0.8" density="1000" material="steel"/>
+        <geom class="visual" type="box" size="0.012 0.012 0.012" material="steel"/>
+        <!-- 2 cong tac tu (reed) tren than xi lanh -->
+        <site name="reed_retract" class="sensor_site" pos="0 0.02 0.02"/>
+        <site name="reed_extend"  class="sensor_site" pos="0 0.02 0.12"/>
+        <body name="cyl_rod">
+          <!-- can truot doc truc xi lanh; xi lanh ISO 125 mm nhung khay chan o ~108 mm -->
+          <joint name="cyl_rod" type="slide" axis="0 0 1" range="0 0.125" damping="280"/>
+          <geom class="visual" type="capsule" fromto="0 0 0.10 0 0 0.211" size="0.006"
+                mass="0.3" density="1000" material="steel"/>
+          <site name="rod_tip" pos="0 0 0.211" size="0.006" group="4"/>
+        </body>
+      </body>
+
+      <!-- ===================== B7. CAM BIEN ===================== -->
+      <!-- Camera QR OV9281 o tam gam (0, 0, 30 mm), nhin thang xuong, goc nhin 70 do.
+           Camera MuJoCo nhin theo -z cua chinh no -> huong mac dinh la nhin xuong. -->
+      <camera name="qr_cam" pos="0 0 0.03" fovy="70"/>
+      <geom class="visual" type="cylinder" size="0.03 0.002" pos="0 0 0.033" rgba="0.9 0.85 0.65 1"/>
+      <!-- IMU BNO085 tren tam day, dung truc quay -->
+      <site name="imu" class="sensor_site" pos="0 0 0.065"/>
+      <!-- ToF 8x8 VL53L5CX truoc/sau: cao 140 mm, chuc xuong 5 do (tan 5 = 0.0875) -->
+      <site name="tof_front" class="sensor_site" pos="0.267 0 0.14" zaxis="1 0 -0.0875"/>
+      <site name="tof_rear"  class="sensor_site" pos="-0.267 0 0.14" zaxis="-1 0 -0.0875"/>
+      <!-- 4 ToF VL6180X hut san o 4 goc gam (+-215, +-190, 26 mm) -->
+      <site name="cliff_fl" class="sensor_site" pos="0.215 0.19 0.026" zaxis="0 0 -1"/>
+      <site name="cliff_fr" class="sensor_site" pos="0.215 -0.19 0.026" zaxis="0 0 -1"/>
+      <site name="cliff_rl" class="sensor_site" pos="-0.215 0.19 0.026" zaxis="0 0 -1"/>
+      <site name="cliff_rr" class="sensor_site" pos="-0.215 -0.19 0.026" zaxis="0 0 -1"/>
+    </body>
+  </worldbody>
+
+  <!-- Dau can xi lanh noi vao khay: tao vong kin than xi lanh - can - khay - khung -->
+  <equality>
+    <connect name="rod_to_tray" site1="rod_tip" site2="tray_rod_anchor" solref="0.008 1"/>
+  </equality>
+
+  <!-- Bo qua va cham giua cac bo phan trong than (cac body cha-con da tu bo qua) -->
+  <contact>
+    <exclude body1="agv" body2="cyl_rod"/>
+    <exclude body1="tray" body2="cyl_barrel"/>
+  </contact>
+
+  <actuator>
+    <!-- Dong co BLDC lien banh: dieu khien van toc goc (rad/s), gioi han 3 N.m -->
+    <velocity name="wheel_left"  joint="wheel_left"  kv="8" ctrlrange="-25 25" forcerange="-3 3"/>
+    <velocity name="wheel_right" joint="wheel_right" kv="8" ctrlrange="-25 25" forcerange="-3 3"/>
+    <!-- Xi lanh khi nen tac dong don: ctrl = ap suat (Pa), 0 = xa khi, 6e5 = 6 bar.
+         area = pi*0.025^2/4 = 4.91e-4 m2, tre nap khi 0.08 s -->
+    <cylinder name="tray_cylinder" joint="cyl_rod" area="4.91e-4" timeconst="0.08" ctrlrange="0 6e5"/>
+  </actuator>
+
+  <sensor>
+    <!-- dinh vi -->
+    <accelerometer name="imu_acc"  site="imu"/>
+    <gyro          name="imu_gyro" site="imu"/>
+    <framequat     name="imu_quat" objtype="site" objname="imu"/>
+    <jointpos name="enc_left"  joint="wheel_left"/>
+    <jointpos name="enc_right" joint="wheel_right"/>
+    <!-- vat can truoc/sau -->
+    <rangefinder name="tof_front" site="tof_front"/>
+    <rangefinder name="tof_rear"  site="tof_rear"/>
+    <!-- hut san -->
+    <rangefinder name="cliff_fl" site="cliff_fl"/>
+    <rangefinder name="cliff_fr" site="cliff_fr"/>
+    <rangefinder name="cliff_rl" site="cliff_rl"/>
+    <rangefinder name="cliff_rr" site="cliff_rr"/>
+    <!-- co kien tren khay -->
+    <rangefinder name="tof_pkg_1" site="tof_pkg_1"/>
+    <rangefinder name="tof_pkg_2" site="tof_pkg_2"/>
+    <!-- khay: goc lat (cong tac "khay ha het" = goc < 1 do), hanh trinh can (2 cong tac tu) -->
+    <jointpos name="tray_angle" joint="tray_hinge"/>
+    <jointpos name="rod_stroke" joint="cyl_rod"/>
+    <!-- luc xi lanh (thay cho cam bien ap) -->
+    <actuatorfrc name="cyl_force" actuator="tray_cylinder"/>
+    <!-- cong tac hanh trinh can va -->
+    <touch name="bumper_front" site="bumper_front"/>
+    <touch name="bumper_rear"  site="bumper_rear"/>
+  </sensor>
+</mujoco>

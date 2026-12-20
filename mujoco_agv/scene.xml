@@ -1,0 +1,68 @@
+<!--
+  San thu: luoi 3 x 3 o 0.8 m tren san nang, 1 lo tha 0.6 x 0.6 m o o (1.6, 0), bao hung ben duoi.
+  Robot xuat phat o o (0, 0), quay mat ve +x, mang 1 kien 5 kg.
+-->
+<mujoco model="agv_test_scene">
+  <include file="agv.xml"/>
+
+  <option timestep="0.004" integrator="implicitfast"/>
+
+  <visual>
+    <headlight diffuse="0.6 0.6 0.6" ambient="0.3 0.3 0.3"/>
+    <global azimuth="-130" elevation="-30"/>
+    <!-- mat cat gan nho de camera QR (cach san 3 cm) nhin thay san -->
+    <map znear="0.001"/>
+  </visual>
+
+  <asset>
+    <texture name="sky" type="skybox" builtin="gradient" rgb1="0.75 0.8 0.88" rgb2="0.3 0.35 0.45" width="256" height="256"/>
+    <texture name="grid" type="2d" builtin="checker" rgb1="0.96 0.72 0.72" rgb2="0.92 0.66 0.66"
+             width="160" height="160" mark="edge" markrgb="0.6 0.6 0.6"/>
+    <material name="deck" texture="grid" texrepeat="1 1" texuniform="true"/>
+    <material name="ground" rgba="0.45 0.45 0.45 1"/>
+    <material name="qr" rgba="0 0 0 1"/>
+    <material name="hole_frame" rgba="0.75 0.08 0.08 1"/>
+    <material name="bag" rgba="0.2 0.2 0.22 1"/>
+    <material name="carton" rgba="0.72 0.53 0.33 1"/>
+  </asset>
+
+  <worldbody>
+    <light pos="0.8 0 3" dir="0 0 -1" directional="true"/>
+    <geom name="ground" type="plane" size="5 5 0.1" pos="0 0 -1.0" material="ground"/>
+
+    <!-- San nang (mat tren z = 0), 4 tam bao quanh lo o (1.6, 0) -->
+    <geom name="deck_w" type="box" size="1.65 1.2 0.025" pos="-0.35 0 -0.025" material="deck"/>
+    <geom name="deck_e" type="box" size="0.05 1.2 0.025" pos="1.95 0 -0.025" material="deck"/>
+    <geom name="deck_n" type="box" size="0.3 0.45 0.025" pos="1.6 0.75 -0.025" material="deck"/>
+    <geom name="deck_s" type="box" size="0.3 0.45 0.025" pos="1.6 -0.75 -0.025" material="deck"/>
+    <!-- vien do quanh lo -->
+    <geom type="box" size="0.32 0.02 0.002" pos="1.6 0.31 0.001" material="hole_frame" contype="0" conaffinity="0"/>
+    <geom type="box" size="0.32 0.02 0.002" pos="1.6 -0.31 0.001" material="hole_frame" contype="0" conaffinity="0"/>
+    <geom type="box" size="0.02 0.3 0.002" pos="1.31 0 0.001" material="hole_frame" contype="0" conaffinity="0"/>
+    <geom type="box" size="0.02 0.3 0.002" pos="1.89 0 0.001" material="hole_frame" contype="0" conaffinity="0"/>
+    <!-- bao hung duoi lo (hop ho, cao 0.4 m) -->
+    <geom type="box" size="0.3 0.3 0.01" pos="1.6 0 -0.99" material="bag"/>
+    <geom type="box" size="0.3 0.01 0.2" pos="1.6 0.29 -0.8" material="bag"/>
+    <geom type="box" size="0.3 0.01 0.2" pos="1.6 -0.29 -0.8" material="bag"/>
+    <geom type="box" size="0.01 0.3 0.2" pos="1.31 0 -0.8" material="bag"/>
+    <geom type="box" size="0.01 0.3 0.2" pos="1.89 0 -0.8" material="bag"/>
+
+    <!-- Ma QR 80 mm o tam moi o (chi de nhin, khong va cham) -->
+    <geom type="box" size="0.04 0.04 0.0005" pos="0 -0.8 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <geom type="box" size="0.04 0.04 0.0005" pos="0 0 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <geom type="box" size="0.04 0.04 0.0005" pos="0 0.8 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <geom type="box" size="0.04 0.04 0.0005" pos="0.8 -0.8 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <geom type="box" size="0.04 0.04 0.0005" pos="0.8 0 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <geom type="box" size="0.04 0.04 0.0005" pos="0.8 0.8 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <geom type="box" size="0.04 0.04 0.0005" pos="1.6 -0.8 0.0005" material="qr" contype="0" conaffinity="0"/>
+    <geom type="box" size="0.04 0.04 0.0005" pos="1.6 0.8 0.0005" material="qr" contype="0" conaffinity="0"/>
+
+    <!-- Kien hang 0.30 x 0.20 x 0.15 m, 5 kg, dat tren khay (mat khay z = 0.31) -->
+    <body name="parcel" pos="0 0 0.386">
+      <freejoint name="parcel"/>
+      <geom name="parcel" type="box" size="0.15 0.10 0.075" mass="5" friction="0.5 0.005 0.0001" material="carton"/>
+    </body>
+
+    <camera name="overview" pos="0.4 -2.6 1.6" xyaxes="1 0 0 0 0.55 0.83"/>
+  </worldbody>
+</mujoco>
